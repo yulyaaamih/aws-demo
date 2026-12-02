@@ -1,0 +1,68 @@
+---
+- name: Install Terraform and libvirt
+  hosts: all
+  remote_user: julia
+  become: true
+
+  vars:
+    target_user: julia
+
+  tasks:
+    - name: Install python3-debian
+      ansible.builtin.apt:
+        name: python3-debian
+        state: present
+        update_cache: true
+
+    - name: Add hashicorp repository
+      ansible.builtin.deb822_repository:
+        name: hashicorp
+        types: deb
+        uris: https://apt.releases.hashicorp.com
+        suites: "{{ ansible_distribution_release }}"
+        components: main
+        signed_by: https://apt.releases.hashicorp.com/gpg
+
+    - name: Install Terraform
+      ansible.builtin.apt:
+        name: terraform
+        state: present
+        update_cache: true
+
+    - name: Configure Terraform mirror (.terraformrc)
+      ansible.builtin.copy:
+        dest: "/home/{{ target_user }}/.terraformrc"
+        owner: "{{ target_user }}"
+        group: "{{ target_user }}"
+        mode: "0644"
+        content: |
+          provider_installation {
+            network_mirror {
+              url     = "https://terraform-mirror.yandexcloud.net/"
+              include = ["registry.terraform.io/*/*"]
+            }
+            direct {
+              exclude = ["registry.terraform.io/*/*"]
+            }
+          }
+
+    - name: Install libvirt and KVM packages
+      ansible.builtin.apt:
+        name:
+          - qemu-kvm
+          - libvirt-daemon-system
+          - libvirt-clients
+          - virtinst
+        state: present
+
+    - name: Ensure libvirtd is running and enabled
+      ansible.builtin.service:
+        name: libvirtd
+        state: started
+        enabled: true
+
+    - name: Add user to libvirt group
+      ansible.builtin.user:
+        name: "{{ target_user }}"
+        groups: libvirt
+        append: true

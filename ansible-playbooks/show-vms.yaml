@@ -1,0 +1,15 @@
+---
+- name: List virtual machines
+  hosts: all
+  remote_user: julia
+  gather_facts: false
+
+  tasks:
+    - name: Run virsh list
+      ansible.builtin.command: virsh -c qemu:///system list --all
+      register: vms
+      changed_when: false
+
+    - name: Show VMs
+      ansible.builtin.debug:
+        var: vms.stdout_lines

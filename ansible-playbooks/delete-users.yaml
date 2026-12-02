@@ -1,0 +1,19 @@
+---
+- name: Delete users
+  hosts: all
+  remote_user: julia
+  become: true
+  gather_facts: false
+
+  vars:
+    users_to_delete:
+      - admin
+      - test
+
+  tasks:
+    - name: Delete users
+      ansible.builtin.user:
+        name: "{{ item }}"
+        state: absent
+        remove: true
+      loop: "{{ users_to_delete }}"

@@ -1,0 +1,24 @@
+---
+- name: Create users
+  hosts: webservers
+  remote_user: julia
+  become: true
+  gather_facts: false
+
+  vars:
+    users:
+      - name: admin
+        groups: sudo
+      - name: test
+        groups: ""
+
+  tasks:
+    - name: Create users
+      ansible.builtin.user:
+        name: "{{ item.name }}"
+        groups: "{{ item.groups }}"
+        append: true
+        shell: /bin/bash
+        create_home: true
+        state: present
+      loop: "{{ users }}"
